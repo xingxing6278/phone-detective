@@ -1,0 +1,1039 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Phone Detective</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#edf2f7;
+display:flex;
+justify-content:center;
+padding:15px;
+}
+
+.phone{
+width:100%;
+max-width:430px;
+background:white;
+border-radius:28px;
+padding:20px;
+box-shadow:0 0 20px rgba(0,0,0,.15);
+min-height:95vh;
+}
+
+h1{
+text-align:center;
+font-size:30px;
+margin-bottom:5px;
+}
+
+.subtitle{
+text-align:center;
+color:#666;
+margin-bottom:15px;
+}
+
+.status{
+display:flex;
+justify-content:space-between;
+font-size:18px;
+font-weight:bold;
+margin-bottom:10px;
+}
+
+.rank{
+color:#1565c0;
+}
+
+.case-box{
+background:#eef6ff;
+padding:15px;
+border-radius:15px;
+font-size:20px;
+line-height:1.5;
+margin-top:15px;
+margin-bottom:20px;
+}
+
+.desktop{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:15px;
+}
+
+.icon{
+background:#4285f4;
+color:white;
+padding:20px;
+text-align:center;
+border-radius:15px;
+font-size:20px;
+cursor:pointer;
+transition:.2s;
+}
+
+.icon:hover{
+transform:scale(1.03);
+}
+
+.window{
+display:none;
+margin-top:20px;
+background:#f8f8f8;
+padding:15px;
+border-radius:15px;
+}
+
+.window-title{
+font-size:24px;
+font-weight:bold;
+margin-bottom:15px;
+}
+
+.item{
+background:white;
+padding:15px;
+border-radius:12px;
+margin-bottom:10px;
+cursor:pointer;
+font-size:18px;
+border:2px solid transparent;
+}
+
+.item:hover{
+border-color:#2196f3;
+}
+
+.message{
+display:none;
+margin-top:15px;
+padding:15px;
+border-radius:15px;
+font-size:18px;
+}
+
+.success{
+background:#e8f5e9;
+}
+
+.fail{
+background:#ffebee;
+}
+
+.next-btn{
+display:none;
+width:100%;
+padding:15px;
+margin-top:15px;
+font-size:20px;
+background:#ff9800;
+border:none;
+color:white;
+border-radius:15px;
+cursor:pointer;
+}
+
+.evidence{
+margin-top:20px;
+background:#f1fff1;
+padding:15px;
+border-radius:15px;
+}
+
+.evidence h3{
+margin-bottom:10px;
+}
+
+.evidence ul{
+padding-left:20px;
+}
+
+.achievement{
+display:none;
+margin-top:15px;
+background:#fff8e1;
+padding:15px;
+border-radius:15px;
+font-size:18px;
+}
+
+.final-screen{
+text-align:center;
+font-size:22px;
+line-height:1.8;
+}
+
+.start-btn{
+width:100%;
+padding:18px;
+font-size:22px;
+background:#4caf50;
+border:none;
+color:white;
+border-radius:15px;
+cursor:pointer;
+margin-top:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+
+<h1>🕵️ Phone Detective</h1>
+
+<div class="subtitle">
+Learn Mobile Forensics Through Investigation
+</div>
+
+<div class="status">
+<div>❤️ <span id="lives">3</span></div>
+<div>XP: <span id="xp">0</span></div>
+</div>
+
+<div class="status">
+<div class="rank">
+Rank:
+<span id="rank">Rookie</span>
+</div>
+</div>
+
+<div id="homeScreen">
+
+<div class="case-box">
+
+Welcome Detective!
+
+Solve smartphone mysteries,
+collect clues,
+and discover what really happened.
+
+</div>
+
+<button class="start-btn"
+onclick="startGame()">
+Start Investigation
+</button>
+
+</div>
+
+<div id="gameScreen"
+style="display:none;">
+
+<div id="caseBox"
+class="case-box">
+Loading...
+</div>
+
+<div id="desktop"
+class="desktop">
+
+<div class="icon"
+onclick="openApp('photos')">
+📷 Photos
+</div>
+
+<div class="icon"
+onclick="openApp('messages')">
+💬 Messages
+</div>
+
+<div class="icon"
+onclick="openApp('calls')">
+📞 Calls
+</div>
+
+<div class="icon"
+onclick="openApp('documents')">
+📁 Documents
+</div>
+
+</div>
+
+<div id="photos"
+class="window"></div>
+
+<div id="messages"
+class="window"></div>
+
+<div id="calls"
+class="window"></div>
+
+<div id="documents"
+class="window"></div>
+
+<div id="messageBox"
+class="message"></div>
+
+<div id="achievement"
+class="achievement">
+🏆 Achievement
+</div>
+
+<button id="nextBtn"
+class="next-btn">
+Next Case →
+</button>
+
+<div class="evidence">
+
+<h3>🔍 Clues Found</h3>
+
+<ul id="evidenceList">
+
+</ul>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let xp = 0;
+let lives = 3;
+
+let currentCase = 0;
+
+let evidence = [];
+
+let bossMode = false;
+
+let foundBoss = {
+photo:false,
+message:false,
+location:false,
+file:false
+};
+
+const cases = [
+
+{
+title:"Case 1: Missing Photo",
+story:"Mary couldn't find her family photo, maybe it was deleted. Where should you look first?",
+app:"photos",
+item:"Deleted Photos",
+reward:100,
+evidence:"Recovered Photo"
+},
+
+{
+title:"Case 2: Dangerous Message",
+story:"Which message looks dangerous?",
+app:"messages",
+item:"Win $50,000 Now!",
+reward:100,
+evidence:"Fake Message"
+},
+
+{
+title:"Case 3: Deleted Chat",
+story:"Someone deleted a chat. Can you find a saved copy?",
+app:"messages",
+item:"Saved Copy",
+reward:150,
+evidence:"Recovered Chat"
+},
+
+{
+title:"Case 4: Wrong Date",
+story:"A photo says 2026 but the location record says 2025. What looks wrong?",
+app:"photos",
+item:"Location Info",
+reward:150,
+evidence:"Wrong Date"
+},
+
+{
+title:"Case 5: Secret File",
+story:"One file is pretending to be a photo. Find it.",
+app:"documents",
+item:"holiday.jpg.exe",
+reward:200,
+evidence:"Secret File"
+}
+
+];
+
+function startGame(){
+
+document.getElementById(
+"homeScreen"
+).style.display="none";
+
+document.getElementById(
+"gameScreen"
+).style.display="block";
+
+loadCase();
+
+}
+
+function updateRank(){
+
+let rank = "Rookie";
+
+if(xp>=200)
+rank="Junior";
+
+if(xp>=400)
+rank="Senior";
+
+if(xp>=600)
+rank="Expert";
+
+if(xp>=800)
+rank="Master Detective";
+
+document.getElementById(
+"rank"
+).innerText = rank;
+
+}
+
+function openApp(app){
+
+document
+.querySelectorAll(".window")
+.forEach(w=>{
+
+w.style.display="none";
+
+});
+
+document
+.getElementById(app)
+.style.display="block";
+
+renderApp(app);
+
+}
+
+function renderApp(app){
+
+const win =
+document.getElementById(app);
+
+let items = [];
+
+if(app==="photos"){
+
+items = [
+"food photos",
+"Dog Photo",
+"Deleted Photos",
+"Location Info"
+];
+
+}
+
+if(app==="messages"){
+
+items = [
+"Meeting Tomorrow",
+"Bank Statement",
+"Saved Copy",
+"Win $50,000 Now!"
+];
+
+}
+
+if(app==="calls"){
+
+items = [
+"Tom - 7:15 PM",
+"Unknown Number",
+"Jack - 8:10 PM",
+"Missed Call"
+];
+
+}
+
+if(app==="documents"){
+
+items = [
+"family.jpg",
+"trip.jpg",
+"holiday.jpg.exe",
+"report.pdf"
+];
+
+}
+
+let html =
+'<div class="window-title">'+
+app.charAt(0).toUpperCase()+
+app.slice(1)+
+'</div>';
+
+items.forEach(item=>{
+
+html +=
+
+'<div class="item" onclick="selectItem(\''+
+app+
+'\',\''+
+item+
+'\')">'+
+item+
+'</div>';
+
+});
+
+win.innerHTML = html;
+
+}
+
+function loadCase(){
+
+const c = cases[currentCase];
+
+document.getElementById(
+"caseBox"
+).innerHTML =
+
+"<b>"+c.title+"</b><br><br>"+c.story;
+
+document.getElementById(
+"messageBox"
+).style.display="none";
+
+document.getElementById(
+"nextBtn"
+).style.display="none";
+
+}
+
+function selectItem(app,item){
+
+if(bossMode){
+
+bossInvestigation(app,item);
+return;
+
+}
+
+const c = cases[currentCase];
+
+const box =
+document.getElementById(
+"messageBox"
+);
+
+box.style.display="block";
+
+if(
+app===c.app &&
+item===c.item
+){
+
+xp += c.reward;
+
+document.getElementById(
+"xp"
+).innerText = xp;
+
+updateRank();
+
+evidence.push(
+c.evidence
+);
+
+updateEvidence();
+
+box.className =
+"message success";
+
+box.innerHTML =
+
+"✅ Correct!<br><br>" +
+
+item +
+
+"<br><br>+" +
+
+c.reward +
+
+" XP";
+
+showAchievement();
+
+document.getElementById(
+"nextBtn"
+).style.display="block";
+
+}
+else{
+
+box.className =
+"message fail";
+
+box.innerHTML =
+
+"❌ Not the best clue.<br><br>" +
+"Try another place.";
+
+}
+}
+
+function updateEvidence(){
+
+let html = "";
+
+evidence.forEach(e=>{
+
+html +=
+"<li>"+e+"</li>";
+
+});
+
+document.getElementById(
+"evidenceList"
+).innerHTML = html;
+
+}
+
+function showAchievement(){
+
+const panel =
+document.getElementById(
+"achievement"
+);
+
+if(evidence.length===1){
+
+panel.innerHTML =
+"🏆 First Clue Found";
+
+}
+
+if(evidence.length===3){
+
+panel.innerHTML =
+"🏆 Investigation Expert";
+
+}
+
+if(evidence.length===5){
+
+panel.innerHTML =
+"🏆 Master Investigator";
+
+}
+
+panel.style.display="block";
+
+setTimeout(()=>{
+
+panel.style.display="none";
+
+},2500);
+
+}
+
+document.getElementById(
+"nextBtn"
+).onclick=function(){
+
+currentCase++;
+
+if(currentCase < cases.length){
+
+loadCase();
+
+}
+else{
+
+startBoss();
+
+}
+
+};
+
+function startBoss(){
+
+bossMode = true;
+
+document.getElementById(
+"caseBox"
+).innerHTML =
+
+"<b>🏆 Final Investigation</b><br><br>" +
+
+"All clues have been collected." +
+
+"<br><br>" +
+
+"Find the 4 suspicious clues to reveal what really happened." +
+
+"<br><br>" +
+
+"Progress: 0 / 4";
+
+document.getElementById(
+"messageBox"
+).style.display="none";
+
+document.getElementById(
+"nextBtn"
+).style.display="none";
+
+}
+
+function bossInvestigation(app,item){
+
+const box =
+document.getElementById(
+"messageBox"
+);
+
+box.style.display="block";
+
+box.className =
+"message success";
+
+let found = false;
+
+if(
+app==="photos" &&
+item==="Deleted Photos" &&
+!foundBoss.photo
+){
+
+foundBoss.photo = true;
+
+found = true;
+
+box.innerHTML =
+"📷 Deleted Photo Found";
+
+}
+
+if(
+app==="messages" &&
+item==="Saved Copy" &&
+!foundBoss.message
+){
+
+foundBoss.message = true;
+
+found = true;
+
+box.innerHTML =
+"💬 Saved Copy Found";
+
+}
+
+if(
+app==="photos" &&
+item==="Location Info" &&
+!foundBoss.location
+){
+
+foundBoss.location = true;
+
+found = true;
+
+box.innerHTML =
+"📍 Location Info Found";
+
+}
+
+if(
+app==="documents" &&
+item==="holiday.jpg.exe" &&
+!foundBoss.file
+){
+
+foundBoss.file = true;
+
+found = true;
+
+box.innerHTML =
+"📁 Secret File Found";
+
+}
+
+if(!found){
+
+box.className =
+"message fail";
+
+box.innerHTML =
+"❌ Not an important clue.";
+
+return;
+
+}
+
+let progress = 0;
+
+if(foundBoss.photo) progress++;
+if(foundBoss.message) progress++;
+if(foundBoss.location) progress++;
+if(foundBoss.file) progress++;
+
+document.getElementById(
+"caseBox"
+).innerHTML =
+
+"<b>🏆 Final Investigation</b><br><br>" +
+
+"Find the suspicious clues." +
+
+"<br><br>" +
+
+"Progress: "+progress+" / 4";
+
+if(progress===4){
+
+showStoryReconstruction();
+
+}
+
+}
+
+function gameOver(){
+
+document.querySelector(
+".phone"
+).innerHTML =
+
+'<div class="final-screen">'+
+
+'<h1>💀 Game Over</h1>'+
+
+'<br>'+
+
+'The evidence was lost.'+
+
+'<br><br>'+
+
+'Try again.'+
+
+'</div>';
+
+}
+
+loadCase();
+function showStoryReconstruction(){
+
+document.getElementById(
+"desktop"
+).style.display = "none";
+
+document.querySelectorAll(
+".window"
+).forEach(w=>{
+w.style.display="none";
+});
+
+document.getElementById(
+"messageBox"
+).style.display="none";
+
+document.getElementById(
+"caseBox"
+).innerHTML =
+
+"<b>📖 Investigation Complete</b><br><br>" +
+
+"Analyzing clues..." +
+
+"<br><br>" +
+
+"Please wait...";
+
+setTimeout(function(){
+
+showStory();
+
+},2500);
+
+}
+
+function showStory(){
+
+document.getElementById(
+"caseBox"
+).innerHTML =
+
+"<b>📖 What Really Happened?</b><br><br>" +
+
+"1️⃣ A photo was taken on Grandpa's phone.<br><br>" +
+
+"2️⃣ A message was sent asking for a meeting at 8 PM.<br><br>" +
+
+"3️⃣ A phone call was made shortly after.<br><br>" +
+
+"4️⃣ The chat was deleted to hide the conversation.<br><br>" +
+
+"5️⃣ The photo date was changed to hide when the event happened.<br><br>" +
+
+"6️⃣ A file was renamed as holiday.jpg.exe to hide its true purpose.";
+
+const btn = document.getElementById(
+"nextBtn"
+);
+
+btn.style.display = "block";
+
+btn.innerText = "View Investigation Result";
+
+btn.onclick = function(){
+
+showInvestigationResult();
+
+};
+
+}
+
+function showInvestigationResult(){
+
+document.getElementById(
+"caseBox"
+).innerHTML =
+
+"<b>🔍 Investigation Result</b><br><br>" +
+
+"The suspect tried to:<br><br>" +
+
+"✓ Delete evidence<br>" +
+
+"✓ Hide chat records<br>" +
+
+"✓ Change photo information<br>" +
+
+"✓ Hide a suspicious file<br><br>" +
+
+"Although evidence was hidden, traces were still found.";
+
+const btn = document.getElementById(
+"nextBtn"
+);
+
+btn.innerText =
+"View Learning Summary";
+
+btn.onclick = function(){
+
+showLearningSummary();
+
+};
+
+}
+
+function showLearningSummary(){
+
+document.getElementById(
+"caseBox"
+).innerHTML =
+
+"<b>📚 What You Learned</b><br><br>" +
+
+"📷 Deleted photos may be recovered.<br><br>" +
+
+"💬 Deleted messages may still exist in saved copies.<br><br>" +
+
+"📍 Location information can reveal the truth.<br><br>" +
+
+"📁 Hidden files can often be detected.<br><br>" +
+
+"🛠 Anti-Forensics techniques may hide evidence, but traces often remain.";
+
+const btn = document.getElementById(
+"nextBtn"
+);
+
+btn.innerText =
+"Get Certificate";
+
+btn.onclick = function(){
+
+showCertificate();
+
+};
+
+}
+
+function showCertificate(){
+
+document.querySelector(
+".phone"
+).innerHTML =
+
+'<div class="final-screen">' +
+
+'<h1>🏅 Certificate</h1>' +
+
+'<br>' +
+
+'<h2>Senior Mobile Detective</h2>' +
+
+'<br>' +
+
+'Completed:<br>' +
+
+'Mobile Device Forensics Training' +
+
+'<br><br>' +
+
+'<b>Rank:</b> ' +
+
+document.getElementById(
+"rank"
+).innerText +
+
+'<br><br>' +
+
+'<b>XP Earned:</b> ' +
+
+xp +
+
+'<br><br>' +
+
+'<b>Clues Collected:</b><br>' +
+
+evidence.join("<br>") +
+
+'<br><br>' +
+
+'🏆 Mystery Solved!' +
+
+'<br><br>' +
+
+'Congratulations Detective.' +
+
+'<br><br>' +
+
+'<button onclick="location.reload()" ' +
+
+'style="padding:15px 25px;font-size:18px;border:none;border-radius:12px;background:#4CAF50;color:white;cursor:pointer;">' +
+
+'Play Again' +
+
+'</button>' +
+
+'</div>';
+
+}
+
+</script>
+
+</body>
+</html>
